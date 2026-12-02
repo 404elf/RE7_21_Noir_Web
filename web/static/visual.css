@@ -70,6 +70,7 @@ body.playing .card-back strong { color:#d4b074; text-shadow:0 1px 1px #000,0 0 2
 body.playing .card-private { color:#f0d5a3; background:#3a291be8; padding:2px 5px; border-radius:2px; letter-spacing:.14em }
 
 /* Category tints and engraving give each small trump card a recognizable face. */
+body.playing .table.drop-hover { box-shadow:inset 0 0 0 2px var(--gold) }
 body.playing .trump-card {
   isolation:isolate; overflow:hidden;
   background:radial-gradient(ellipse at 100% 0,#bda17412,transparent 75%),linear-gradient(135deg,#2e3026,#1c211b);

@@ -569,13 +569,12 @@ $('trump-hand').addEventListener('pointerdown', (event) => {
 function endDrag() {
   if (drag && $('trump-hand').hasPointerCapture(drag.pointer)) $('trump-hand').releasePointerCapture(drag.pointer);
   drag?.ghost?.remove(); drag = null; document.body.classList.remove('dragging');
-  $('gesture-hint').textContent = '上拉出牌 · 右拉弃牌';
+  $('gesture-hint').textContent = '拖入牌桌出牌 · 右拖弃牌';
 }
 function dragAction(event) {
   const table = $('play-drop').getBoundingClientRect();
-  const margin = drag.touch ? 24 : 16;
-  const overTable = event.clientX >= table.left - margin && event.clientX <= table.right + margin
-    && event.clientY >= table.top - margin && event.clientY <= table.bottom + margin;
+  const overTable = event.clientX >= table.left && event.clientX <= table.right
+    && event.clientY >= table.top && event.clientY <= table.bottom;
   return gestureAction(event.clientX - drag.x, event.clientY - drag.y, drag.touch, overTable);
 }
 document.addEventListener('pointermove', (event) => {
@@ -590,7 +589,8 @@ document.addEventListener('pointermove', (event) => {
   }
   drag.ghost.style.left = `${event.clientX - 55}px`; drag.ghost.style.top = `${event.clientY - 65}px`;
   const action = dragAction(event);
-  $('gesture-hint').textContent = action === 'TRUMP' ? '松手出牌 ↑' : action === 'DISCARD' ? '松手弃牌 →' : '向上出牌 · 向右弃牌';
+  $('play-drop').classList.toggle('drop-hover', action === 'TRUMP' && canUseTrump(action));
+  $('gesture-hint').textContent = action === 'TRUMP' ? '松手出牌 ↑' : action === 'DISCARD' ? '松手弃牌 →' : '松手收回 · 拖入牌桌出牌';
   event.preventDefault();
 });
 document.addEventListener('pointerup', (event) => {

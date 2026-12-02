@@ -19,6 +19,7 @@ from web.ai import choose
 from web.latency import LagMeter, MAX_MOVE_CREDIT, TURN_CREDIT_BUDGET
 
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+AI_ACTION_DELAY = 1.0
 ACTIONS = {"HIT", "STAY", "TRUMP", "DISCARD", "SURRENDER", "DRAW_OFFER",
            "DRAW_ACCEPT", "DRAW_DECLINE", "REMATCH"}
 
@@ -455,11 +456,12 @@ class RoomService:
             return
         if gs.phase != 'ACTION' or gs.turn != 2:
             return
-        if (room.bot_task and not room.bot_task.done()) or room.clock() < room.bot_at:
-            return
         key = (room.match.match_id, room.match.turn_serial)
         if key != room.bot_key:
             room.bot_key, room.bot_extra = key, 0
+            room.bot_at = room.clock() + AI_ACTION_DELAY
+        if (room.bot_task and not room.bot_task.done()) or room.clock() < room.bot_at:
+            return
         # Freeze a public allowlist before any await or worker process.
         with rules_active(room.rules):
             view = observe(gs, 2)
@@ -496,5 +498,5 @@ class RoomService:
                 if room.match.gs.phase == 'ACTION' and room.match.gs.turn == 2:
                     room.command(2, dict(type='action', action='STAY', revision=room.revision))
             room.bot_extra += kind in ('TRUMP', 'DISCARD')
-            room.bot_at = room.clock() + .25
+            room.bot_at = room.clock() + AI_ACTION_DELAY
             room.notify()

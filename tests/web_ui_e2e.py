@@ -318,6 +318,12 @@ def check_usability(url, short_auth=True, network=False):
             mouse_drag(a, -60, 30)
             a.wait_for_timeout(150)
             assert held_count(a) == before, 'Left/down movement must not discard'
+            mouse_drag(a, 0, -40)
+            a.wait_for_timeout(150)
+            assert held_count(a) == before, 'Lifting a card outside the table must not play it'
+            mouse_drag(a, 60, 0)
+            a.wait_for_timeout(150)
+            assert held_count(a) == before, 'A short right drag must not discard'
             mouse_drag(a, 0, 0, path=[(80, -60), (120, -80), (20, -12)])
             a.wait_for_timeout(150)
             assert held_count(a) == before, 'Returning a curved drag to the hand must cancel'
@@ -325,6 +331,12 @@ def check_usability(url, short_auth=True, network=False):
             table = a.locator('#play-drop').bounding_box()
             dx = table['x'] + table['width'] - 24 - (card['x'] + card['width'] / 2)
             dy = table['y'] + table['height'] - 12 - (card['y'] + card['height'] / 2)
+            mouse_drag(a, 12, -28, path=[(dx, dy)])
+            a.wait_for_timeout(150)
+            assert held_count(a) == before, 'Entering the table then returning near the card must cancel'
+            mouse_drag(a, 0, table['y'] + table['height'] + 4 - (card['y'] + card['height'] / 2))
+            a.wait_for_timeout(150)
+            assert held_count(a) == before, 'Dropping just outside the table must not play'
             assert abs(dx) > -dy * 4, 'Exercise a table drop outside the upward gesture cone'
             mouse_drag(a, dx, dy, path=[(dx * .25, 15), (dx * .65, dy * .3)])
             assert_count(a, before - 1)
@@ -333,22 +345,31 @@ def check_usability(url, short_auth=True, network=False):
             report['gestures'].append('mouse: wide curved table drop plays once; returning to hand cancels')
             a.locator('.trump-card').first.click()
             expect(a.locator('#stay')).to_be_enabled()
-            mouse_drag(a, 60, 0)
+            mouse_drag(a, 120, 0)
             assert_count(a, before - 2)
-            report['gestures'].append('mouse: right60px discards without a drop target')
+            report['gestures'].append('mouse: right120px discards; short right drags cancel')
 
             a.set_viewport_size({'width': 390, 'height': 844})
             expect(a.locator('.trump-card')).to_have_count(3)
             a.locator('.trump-card').first.click()
             expect(a.locator('#stay')).to_be_enabled()
-            touch_drag(a, 92, -44, path=[(16, 8), (48, -4), (76, -22)])
+            touch_drag(a, 64, 0)
+            a.wait_for_timeout(150)
+            assert held_count(a) == before - 2, 'A short touch drag must not discard'
+            card = a.locator('.trump-card').first.bounding_box()
+            table = a.locator('#play-drop').bounding_box()
+            dy = table['y'] + table['height'] - 12 - (card['y'] + card['height'] / 2)
+            touch_drag(a, 12, -24, path=[(92, dy)])
+            a.wait_for_timeout(150)
+            assert held_count(a) == before - 2, 'Returning a touch drag from the table must cancel'
+            touch_drag(a, 92, dy, path=[(16, 8), (48, -4), (76, dy / 2)])
             assert_count(a, before - 3)
-            report['gestures'].append('touch: diagonal curved throw plays once; browser page does not scroll')
+            report['gestures'].append('touch: curved table drop plays once; returning to hand cancels')
             a.locator('.trump-card').first.click()
             expect(a.locator('#stay')).to_be_enabled()
-            touch_drag(a, 64, 0)
+            touch_drag(a, 104, 0)
             assert_count(a, before - 4)
-            report['gestures'].append('touch: right64px discards; no accidental hand scrolling')
+            report['gestures'].append('touch: right104px discards; no accidental hand scrolling')
             assert a.evaluate('scrollY') == 0
 
             # Active field cards also consume space: controls must remain

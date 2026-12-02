@@ -13,7 +13,7 @@ from bot import Strategy, observe, DIFFICULTIES, STYLES
 from rules import rules_active
 from web.app import create_app
 from web.config import ROOT, load_rules
-from web.rooms import Room, RoomError, RoomService
+from web.rooms import AI_ACTION_DELAY, Room, RoomError, RoomService
 
 AI = dict(difficulty='normal', style='swing')
 
@@ -121,6 +121,47 @@ def test_actual_worker_full_match_multiple_rooms_and_rematch():
     asyncio.run(play())
 
 
+def test_ai_waits_before_first_and_consecutive_actions():
+    async def check():
+        from concurrent.futures import Future
+        now, decisions = [100.], []
+        rules = load_rules(ROOT / 'config.json')
+        room = Room('ABCDEFGH', 'Human', rules, dict(enabled=False), ai=AI, clock=lambda: now[0])
+        room.attach(1, Socket())
+        room.command(1, dict(type='ready', revision=room.revision))
+        room.match.gs.p2_trumps = [('Escape', 'ESCAPE', 0)] * 2
+        room.command(1, dict(type='action', action='STAY', revision=room.revision))
+
+        class ImmediateExecutor:
+            def submit(self, *args):
+                decisions.append(now[0])
+                result = Future()
+                result.set_result(('DISCARD:0', room.strategy))
+                return result
+            def shutdown(self, **kwargs):
+                pass
+
+        service = RoomService(rules, dict(enabled=False))
+        service.ai_pool = ImmediateExecutor()
+        try:
+            for remaining in [1, 0]:
+                service.schedule_bot(room)
+                assert len(decisions) == 1 - remaining
+                now[0] = room.bot_at - .01
+                service.schedule_bot(room)
+                assert len(decisions) == 1 - remaining
+                now[0] = room.bot_at
+                service.schedule_bot(room)
+                await room.bot_task
+                assert len(room.match.gs.p2_trumps) == remaining
+            assert decisions[0] >= 100. + 1.
+            assert decisions[1] - decisions[0] >= 1.
+        finally:
+            await room.stop_notifications()
+            await service.close()
+    asyncio.run(check())
+
+
 def test_stale_worker_result_does_not_play_after_disconnect():
     async def check():
         from concurrent.futures import Future
@@ -138,6 +179,10 @@ def test_stale_worker_result_does_not_play_after_disconnect():
         room.attach(1, socket)
         room.command(1, dict(type='ready', revision=room.revision))
         room.command(1, dict(type='action', action='STAY', revision=room.revision))
+        now = [room.clock()]
+        room.clock = lambda: now[0]
+        service.schedule_bot(room)
+        now[0] += AI_ACTION_DELAY
         service.schedule_bot(room)
         await asyncio.sleep(0)
         assert not service.ai_pool.future.done()
