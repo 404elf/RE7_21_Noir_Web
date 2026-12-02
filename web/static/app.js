@@ -476,6 +476,11 @@ function updateControls() {
     else delete card.dataset.pendingAction;
   });
   $('my-player').dataset.pendingAction = pending?.action || '';
+  const myMove = online && !syncing && state?.phase === 'ACTION' && !state.paused && state.turn === state.pid;
+  $('my-player').classList.toggle('turn-focus', Boolean(myMove));
+  $('my-player').dataset.active = String(Boolean(myMove));
+  const myName = $('my-player').querySelector('.player-name');
+  if (myName) myName.textContent = myMove ? '轮到你' : '你';
   document.querySelector('.table').classList.toggle('my-turn', Boolean(turn));
   $('board-turn').textContent = state?.phase === 'ACTION' ? (!online ? '连接中断' : syncing ? '同步中' : state.paused ? '牌局暂停' : slowResponse ? '确认操作中' : state.turn === state.pid ? '你的行动' : '对手的行动') : '';
 }

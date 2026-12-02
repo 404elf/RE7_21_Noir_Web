@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -185,6 +186,9 @@ def check_usability(url, short_auth=True, network=False):
             expect(a.locator('#game')).to_be_visible()
             expect(a.locator('#stay')).to_be_enabled()
             assert_count(a, 8)
+            expect(a.locator('#my-player')).to_have_class(re.compile(r'\bturn-focus\b'))
+            expect(a.locator('#my-player .player-name')).to_have_text('轮到你')
+            expect(b.locator('#my-player')).not_to_have_class(re.compile(r'\bturn-focus\b'))
             expect(a.locator('.trump-detail')).to_be_hidden()
             expect(a.locator('.field-effects')).to_be_visible()
             expect(a.locator('.empty-effects')).to_have_count(1)
@@ -463,6 +467,9 @@ def check_usability(url, short_auth=True, network=False):
             assert a.evaluate('window.uiAudio.peak') <= 12, 'Rapid moves must not accumulate audio'
             a.locator('#hit').click()
             expect(b.locator('#stay')).to_be_enabled()
+            expect(a.locator('#my-player')).not_to_have_class(re.compile(r'\bturn-focus\b'))
+            expect(a.locator('#my-player .player-name')).to_have_text('你')
+            expect(b.locator('#my-player')).to_have_class(re.compile(r'\bturn-focus\b'))
             expect(a.locator('#my-player .number-card')).to_have_count(3)
             reveal = a.evaluate('window.uiWire.deals.at(-1)')
             assert reveal['value'].isdigit() and float(reveal['opacity']) == 1, reveal
@@ -482,6 +489,8 @@ def check_usability(url, short_auth=True, network=False):
             assert a.evaluate("document.querySelectorAll('.number-card').length") == 5
             b.locator('#hit').click()
             expect(a.locator('#opponent .number-card')).to_have_count(3)
+            expect(a.locator('#my-player')).to_have_class(re.compile(r'\bturn-focus\b'))
+            expect(a.locator('#my-player .player-name')).to_have_text('轮到你')
             assert a.evaluate("[...document.querySelectorAll('.number-card')].every(n => !n.getAnimations().length)")
             # Muting stops currently playing sources as well as future sounds.
             a.locator('#sound-toggle').click()
@@ -509,6 +518,7 @@ def check_usability(url, short_auth=True, network=False):
             a.locator('#confirm-ok').click()
             expect(a.locator('#rematch')).to_be_visible()
             expect(a.locator('#turn-hint')).to_contain_text('本场结束')
+            expect(a.locator('#my-player')).not_to_have_class(re.compile(r'\bturn-focus\b'))
             expect(a.locator('#stay')).to_be_disabled()
             expect(a.locator('#sound-toggle')).to_have_attribute('aria-pressed', 'false')
             assert a.evaluate('window.uiAudio.cutOff') >= 3

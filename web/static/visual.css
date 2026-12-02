@@ -37,6 +37,12 @@ body.playing #board-turn::before { content:''; display:inline-block; width:5px; 
 body.playing #board-turn:empty::before { display:none }
 body.playing .player { position:relative; border-radius:3px; transition:background-color .16s }
 body.playing .player[data-active="true"] { background:linear-gradient(90deg,#dcb57e10,transparent 75%); box-shadow:inset 2px 0 #c7ad7866 }
+body.playing #my-player.turn-focus { background:linear-gradient(100deg,#dfb77526,#dfb77508); outline:1px solid #e3bd79b0; outline-offset:2px; box-shadow:none }
+body.playing #my-player.turn-focus .player-name { color:#ffe2a8; font-weight:700 }
+@media (prefers-reduced-motion:no-preference) {
+  body.playing #my-player.turn-focus { animation:turn-arrival .45s ease-out }
+}
+@keyframes turn-arrival { from { outline-color:#ffe4ad; box-shadow:0 0 18px #e3bd7940 } }
 body.playing .player-heading { position:relative }
 body.playing .player[data-active="true"] .player-name { color:#f1d49f; text-shadow:0 0 18px #cba46d24 }
 body.playing .player[data-stopped="true"] .player-name { color:#b9ad99 }

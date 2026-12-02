@@ -228,7 +228,6 @@ export function feedback(previous, next) {
   if (myTurn) {
     accent($('turn-hint'));
     animate($('board-turn'), [{ transform: 'translateX(5px)', opacity: .6 }, { transform: 'none', opacity: 1 }], 180);
-    animate($('my-player'), [{ boxShadow: 'inset 2px 0 #e3c087' }, { boxShadow: 'inset 0 0 transparent' }], 280);
   }
 }
 
