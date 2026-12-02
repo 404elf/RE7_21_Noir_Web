@@ -79,7 +79,7 @@ def run(url, fast=False):
                 bounds = a.locator('.trump-card').first.bounding_box()
                 x, y = bounds['x'] + bounds['width']/2, bounds['y'] + bounds['height']/2
                 a.mouse.move(x, y); a.mouse.down()
-                a.mouse.move(x+60, y, steps=5); a.mouse.up()
+                a.mouse.move(x+120, y, steps=5); a.mouse.up()
                 expect(a.locator(".trump-card")).to_have_count(remaining - 1)
                 # A lost baseline must request one full sync and recover the same hand.
                 checkpoints = sum(f["type"] == "state" for f in frames)

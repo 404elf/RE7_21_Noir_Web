@@ -329,6 +329,11 @@ def check_usability(url, short_auth=True, network=False):
             assert held_count(a) == before, 'Returning a curved drag to the hand must cancel'
             card = a.locator('.trump-card').first.bounding_box()
             table = a.locator('#play-drop').bounding_box()
+            y = card['y'] + card['height'] / 2
+            a.mouse.move(card['x'] + 5, y); a.mouse.down()
+            a.mouse.move(card['x'] + card['width'] - 5, y, steps=5); a.mouse.up()
+            a.wait_for_timeout(150)
+            assert held_count(a) == before, 'Moving within the original card must cancel even from an edge grab'
             dx = table['x'] + table['width'] - 24 - (card['x'] + card['width'] / 2)
             dy = table['y'] + table['height'] - 12 - (card['y'] + card['height'] / 2)
             mouse_drag(a, 12, -28, path=[(dx, dy)])

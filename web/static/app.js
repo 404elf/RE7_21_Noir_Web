@@ -563,7 +563,7 @@ $('trump-hand').addEventListener('pointerdown', (event) => {
   const card = event.target.closest('.trump-card');
   if (!card || !event.isPrimary || event.button !== 0) return;
   event.preventDefault(); card.focus({ preventScroll: true });
-  drag = { index: Number(card.dataset.index), revision: state.revision, pointer: event.pointerId, touch: event.pointerType !== 'mouse', x: event.clientX, y: event.clientY, card, ghost: null };
+  drag = { index: Number(card.dataset.index), revision: state.revision, pointer: event.pointerId, touch: event.pointerType !== 'mouse', x: event.clientX, y: event.clientY, bounds: card.getBoundingClientRect(), card, ghost: null };
   selectTrump(drag.index);
 });
 function endDrag() {
@@ -572,6 +572,9 @@ function endDrag() {
   $('gesture-hint').textContent = '拖入牌桌出牌 · 右拖弃牌';
 }
 function dragAction(event) {
+  const source = drag.bounds;
+  if (event.clientX >= source.left && event.clientX <= source.right
+      && event.clientY >= source.top && event.clientY <= source.bottom) return null;
   const table = $('play-drop').getBoundingClientRect();
   const overTable = event.clientX >= table.left && event.clientX <= table.right
     && event.clientY >= table.top && event.clientY <= table.bottom;
