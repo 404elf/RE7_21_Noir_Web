@@ -234,7 +234,11 @@ def test_two_websockets_complete_match_reconnect_and_rematch(app):
                         break
                     if sa["phase"] != "ACTION":
                         sa = wait_state(a, lambda s: s["phase"] in ("ACTION", "GAMEOVER"))
-                        sb = wait_state(b, lambda s: s["revision"] >= sa["revision"])
+                        # Either receiver can already hold the coalesced final
+                        # revision; do not wait for a redundant future frame.
+                        if sb["revision"] < sa["revision"]:
+                            sb = wait_state(b, lambda s: s["revision"] >= sa["revision"])
+                        assert sb["revision"] >= sa["revision"]
                         continue
                     pid = sa["turn"]
                     ws = a if pid == 1 else b

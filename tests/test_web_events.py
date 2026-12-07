@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 from test_web import act, consume, room_fixture
 from web.config import ROOT, load_rules
-from web.rooms import Room
+from web.rooms import Room, RoomService
+from web.protocol import make_patch
 
 
 def test_bet_preview_matches_effects_without_revealing_add21_hidden_condition():
@@ -144,4 +145,101 @@ def test_snapshot_is_frozen_before_a_slow_network_send():
         assert socket.messages[0]["active_trumps"][0]["counter"] == 1
         await room.deliver(1, socket)
         assert socket.messages[1]["changes"]["active_trumps"][0]["counter"] == 2
+    asyncio.run(run())
+
+
+def test_notification_drains_a_revision_that_arrives_during_send():
+    async def run():
+        entered, release = asyncio.Event(), asyncio.Event()
+
+        class SlowSocket(Socket):
+            async def send_json(self, value):
+                await super().send_json(value)
+                entered.set()
+                await release.wait()
+
+        room = room_fixture()
+        socket = SlowSocket()
+        room.seats[1].socket = socket
+        room.notify(exclude=2)
+        task = room.notifications[1]
+        await entered.wait()
+        room.match.gs.target_score = 24
+        room.changed()
+        room.notify(exclude=2)
+        assert room.notifications[1] is task
+        release.set()
+        await asyncio.wait_for(task, .5)
+        assert len(socket.messages) == 2
+        assert socket.messages[-1]['revision'] == room.revision
+        assert socket.messages[-1]['changes']['target'] == 24
+    asyncio.run(run())
+
+
+def test_patch_diff_does_not_mutate_frozen_inputs_and_ignores_live_clocks():
+    room = room_fixture()
+    old = copy.deepcopy(room.snapshot(1))
+    new = copy.deepcopy(old)
+    new['revision'] += 1
+    new['reconnect_seconds'] = 12
+    for player in new['players']:
+        player['clock'], player['preparation'] = 3, 4
+    saved = copy.deepcopy((old, new))
+    patch = make_patch(old, new)
+    assert patch['changes'] == {} and patch['players'] == [] and patch['events'] == []
+    assert (old, new) == saved
+
+
+def test_idle_rooms_wait_for_changes_and_active_untimed_rooms_do_not_poll():
+    async def run():
+        class ClosableSocket(Socket):
+            async def close(self, **kwargs):
+                pass
+
+        service = RoomService(load_rules(ROOT / 'config.json'), {'enabled': False})
+        room = service.create('Idle host')
+        calls = 0
+        advanced = asyncio.Event()
+        original = room.advance
+
+        def counted():
+            nonlocal calls
+            calls += 1
+            original()
+            advanced.set()
+
+        room.advance = counted
+        try:
+            await asyncio.sleep(.25)
+            assert calls == 1, 'An unchanged lobby should not keep polling'
+            advanced.clear()
+            room.join('Guest')
+            await asyncio.wait_for(advanced.wait(), .5)
+            for pid in (1, 2):
+                room.attach(pid, ClosableSocket())
+                room.command(pid, dict(type='ready', revision=room.revision))
+            assert room.match.gs.phase == 'ACTION'
+            await asyncio.sleep(.05)
+            before = calls
+            await asyncio.sleep(.25)
+            assert calls == before, 'An untimed human turn should sleep until something changes'
+            room.command(1, dict(type='action', action='DISCARD', index=0, revision=room.revision))
+            advanced.clear()
+            await asyncio.wait_for(advanced.wait(), .5)
+            for pid, seat in room.seats.items():
+                if seat.view is None or seat.view['revision'] != room.revision:
+                    await asyncio.wait_for(room.notifications[pid], .5)
+                assert seat.view['revision'] == room.revision
+        finally:
+            await service.close()
+    asyncio.run(run())
+
+
+def test_idle_wait_still_expires_a_short_lobby_on_time():
+    async def run():
+        service = RoomService(load_rules(ROOT / 'config.json'), {'enabled': False}, lobby_ttl=.05)
+        room = service.create('Expiring host')
+        await asyncio.wait_for(room.task, .5)
+        assert room.closed and room.code not in service.rooms
+        await service.close()
     asyncio.run(run())

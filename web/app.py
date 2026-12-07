@@ -224,8 +224,8 @@ def create_app(*, config_path=None, timer_path=None, service_options=None, base_
                                          'compensated_ms': round(room.match.last_lag_credit*1000, 3) if room.match else 0}
                 except (RoomError, json.JSONDecodeError) as exc:
                     await seat.send(socket, {"type": "error", "message": str(exc)[:180]})
-                await room.deliver(pid, socket, action_result=action_result)
                 room.notify(exclude=pid)
+                await room.deliver(pid, socket, action_result=action_result)
         except asyncio.TimeoutError:
             try:
                 if not attached:

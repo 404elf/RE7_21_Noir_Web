@@ -60,6 +60,7 @@ class Room:
         self.closed = False
         self.task = None
         self.notifications = {}
+        self.wake = asyncio.Event()
         self.ai = ai
         self.bot_task = None
         self.bot_key = None
@@ -75,6 +76,7 @@ class Room:
     def changed(self):
         self.revision += 1
         self.updated = self.clock()
+        self.wake.set()
 
     @property
     def connected(self):
@@ -328,7 +330,11 @@ class Room:
 
     async def safe_deliver(self, pid, socket):
         try:
-            await self.deliver(pid, socket)
+            while self.seats[pid].socket is socket:
+                await self.deliver(pid, socket)
+                view = self.seats[pid].view
+                if view is None or view['revision'] == self.revision:
+                    break
         except (OSError, RuntimeError, WebSocketDisconnect, asyncio.TimeoutError):
             self.detach(pid, socket)
             try:
@@ -410,14 +416,26 @@ class RoomService:
     async def run(self, room):
         try:
             while not room.closed:
+                room.wake.clear()
                 now = room.clock()
-                if (now - room.created > 7200 or now - room.updated > self.idle_ttl
-                        or not room.match and now - room.created > self.lobby_ttl):
+                if (now - room.created >= 7200 or now - room.updated >= self.idle_ttl
+                        or not room.match and now - room.created >= self.lobby_ttl):
                     break
                 room.advance()
                 self.schedule_bot(room)
                 room.notify()
-                await asyncio.sleep(.1)
+                gs = room.match.gs if room.match else None
+                ticking = gs and gs.phase != 'GAMEOVER' and (
+                    room.timer.get('enabled') or gs.phase == 'RESULT' or room.connected < 2
+                    or room.ai and gs.turn == 2)
+                expiry = min(room.created + 7200, room.updated + self.idle_ttl,
+                             room.created + self.lobby_ttl if not room.match else float('inf'))
+                # Real moves wake immediately; only live clocks/AI need fast ticks.
+                delay = min(.1 if ticking else 30., max(0., expiry - room.clock()))
+                try:
+                    await asyncio.wait_for(room.wake.wait(), delay)
+                except asyncio.TimeoutError:
+                    pass
         finally:
             room.closed = True
             self.rooms.pop(room.code, None)

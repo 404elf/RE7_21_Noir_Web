@@ -1,25 +1,15 @@
-"""Small, per-seat patches derived only from an already private projection."""
-import copy
-
-
-def stable_view(view):
-    value = copy.deepcopy(view)
-    value.pop("reconnect_seconds", None)
-    for player in value["players"]:
-        player.pop("clock", None)
-        player.pop("preparation", None)
-    return value
+"""Diff private snapshots already frozen by Room.deliver; never mutate either."""
 
 
 def make_patch(previous, current):
-    old, new = stable_view(previous), stable_view(current)
+    old, new = previous, current
     changes = {key: value for key, value in new.items()
-               if key not in {"type", "revision", "players", "events"}
+               if key not in {"type", "revision", "players", "events", "reconnect_seconds"}
                and (key not in old or old[key] != value)}
     players = []
     for player, before in zip(new["players"], old["players"]):
         fields = {key: value for key, value in player.items()
-                  if key != "id" and (key not in before or before[key] != value)}
+                  if key not in {"id", "clock", "preparation"} and (key not in before or before[key] != value)}
         if fields:
             players.append({"id": player["id"], **fields})
     events = new.get("events", [])
