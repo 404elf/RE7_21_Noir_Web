@@ -5,15 +5,15 @@ import random
 import re7_21 as engine
 
 DIFFICULTIES = {
-    'easy': ('入门', 'Easy', '熟悉规则，从这里开始。', 'Learn the rules here.'),
-    'normal': ('标准', 'Normal', '一场普通的较量。', 'A regular game of 21.'),
-    'hard': ('困难', 'Hard', '别急着把好牌用光。', 'Keep a few good cards in reserve.'),
-    'nightmare': ('极难', 'Nightmare', '每一步都可能要了你的命。', 'Every move could be your last.'),
+    'easy': ('入门', 'Easy', '适合熟悉规则', 'For learning the rules.'),
+    'normal': ('标准', 'Normal', '默认难度', 'Default difficulty.'),
+    'hard': ('困难', 'Hard', '较高难度', 'Higher difficulty.'),
+    'nightmare': ('极难', 'Nightmare', '最高难度', 'Highest difficulty.'),
 }
 STYLES = {
-    'gambler': ('赌徒', 'Gambler', '追求高点数，愿意冒险翻盘。', 'Chases high totals and risky comebacks.'),
-    'conservative': ('保守', 'Cautious', '优先保命，倾向提前停牌。', 'Protects health and tends to stay early.'),
-    'swing': ('摇摆型', 'Wildcard', '有时惜命，有时不要命。', 'Sometimes cautious. Sometimes reckless.'),
+    'gambler': ('赌徒', 'Gambler', '偏向冒险抽牌', 'Favors risky draws.'),
+    'conservative': ('保守', 'Cautious', '倾向提前停牌', 'Tends to stay early.'),
+    'swing': ('摇摆型', 'Wildcard', '在激进与保守之间切换', 'Alternates between risky and cautious play.'),
 }
 
 

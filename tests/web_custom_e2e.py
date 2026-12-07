@@ -134,7 +134,8 @@ def check_customization(url):
             expect(b.locator('#settings-status')).to_contain_text('房主已更新规则')
             b.locator('#settings-close').click()
             expect(b.locator('#lobby-players')).not_to_contain_text('已准备')
-            expect(c.locator('#lobby-settings')).to_contain_text('目标 21 · 生命 2')
+            expect(c.locator('#lobby-settings dd').nth(0)).to_have_text('21')
+            expect(c.locator('#lobby-settings dd').nth(1)).to_have_text('2')
 
             for host, guest in [(a, b), (c, d)]:
                 host.locator('#ready').click()

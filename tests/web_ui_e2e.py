@@ -155,6 +155,21 @@ def check_usability(url, short_auth=True, network=False):
                 page.on('console', lambda message: errors.append(message.text) if message.type == 'error' else None)
                 page.add_init_script(FAULTS)
                 page.goto(url)
+            for width, height in [(1440, 900), (1366, 768), (390, 844)]:
+                a.set_viewport_size({'width': width, 'height': height})
+                expect(a.locator('#create-room')).to_be_enabled()
+                home = a.evaluate('''() => ({
+                  scrollWidth:document.documentElement.scrollWidth,
+                  scrollHeight:document.documentElement.scrollHeight,
+                  create:document.getElementById('create-room').getBoundingClientRect().bottom,
+                  solo:document.getElementById('solo-open').getBoundingClientRect().bottom
+                })''')
+                assert home['scrollWidth'] == width, home
+                assert home['create'] <= height and home['solo'] <= height, home
+                if width > 760:
+                    assert home['scrollHeight'] <= height, home
+                a.screenshot(path=str(OUT / f'web-home-{width}x{height}.png'), animations='disabled')
+            a.set_viewport_size({'width': 1440, 'height': 900})
             config = json.loads((ROOT / 'config.json').read_text(encoding='utf-8-sig'))
             config['game_settings'].update(max_hp=2, initial_trumps_count=8,
                                            round_reward_trumps_count=0, number_card_draw_probability=0)
@@ -180,6 +195,16 @@ def check_usability(url, short_auth=True, network=False):
             report['recovery']['auth_timeout'] = 'same reserved seat recovered automatically' if short_auth else 'production auth threshold unchanged'
             for page in (a, b):
                 expect(page.locator('#lobby-players .lobby-seat').nth(1)).to_contain_text('已入座')
+            expect(a.locator('#lobby h2')).to_have_text('准备开始')
+            expect(a.locator('#lobby-settings dd')).to_have_text(['21', '2', '1–11', '不限时'])
+            for width, height in [(1440, 900), (390, 844)]:
+                a.set_viewport_size({'width': width, 'height': height})
+                lobby = a.locator('#lobby').bounding_box()
+                assert lobby['height'] < (340 if width > 760 else 480), lobby
+                assert a.locator('#ready').bounding_box()['y'] < height, lobby
+                assert a.evaluate('document.documentElement.scrollWidth') == width
+                a.screenshot(path=str(OUT / f'web-lobby-{width}x{height}.png'), animations='disabled')
+            a.set_viewport_size({'width': 1440, 'height': 900})
             a.locator('#ready').click()
             expect(b.locator('#lobby-players .lobby-seat').first).to_contain_text('已准备')
             b.locator('#ready').click()
@@ -202,14 +227,21 @@ def check_usability(url, short_auth=True, network=False):
               new MutationObserver(records => {
                 window.handChanges += records.filter(r => r.type === 'childList').length;
               }).observe(document.getElementById('trump-hand'), {childList: true});
+              window.surfaceChanges = 0;
+              const observer = new MutationObserver(records => window.surfaceChanges += records.length);
+              for (const selector of ['.player-heading','.number-cards','.total','#match-clocks','#field-trumps']) {
+                for (const node of document.querySelectorAll(selector)) observer.observe(node, {childList:true,subtree:true});
+              }
             }''')
             b.locator('#offer-draw').click()
             expect(a.locator('#draw-request')).to_be_visible()
             assert a.evaluate('document.activeElement === window.heldButton'), 'An unchanged hand lost keyboard focus'
             assert a.evaluate('window.handChanges') == 0, 'An unrelated patch rebuilt the hand'
+            a.wait_for_timeout(1100)
+            assert a.evaluate('window.surfaceChanges') == 0, 'An unrelated update or idle timer rebuilt unchanged table content'
             a.locator('#decline-draw').click()
             expect(a.locator('#draw-request')).to_be_hidden()
-            report['stable_hand'] = {'keyboard_focus': True, 'unrelated_patch_child_changes': 0}
+            report['stable_hand'] = {'keyboard_focus': True, 'unrelated_patch_child_changes': 0, 'unchanged_surface_child_changes': 0}
 
             # Hover must not move the hit target away from a pointer at its edge.
             # A lift-on-hover can alternate enter/leave forever in Chromium.
@@ -351,6 +383,13 @@ def check_usability(url, short_auth=True, network=False):
             assert_count(a, before - 1)
             expect(a.locator('#field-trumps .effect')).to_have_count(1)
             expect(a.locator('#stake-label > div').first.locator('strong')).to_have_text('2')
+            a.locator('#offer-draw').click()
+            expect(b.locator('#draw-request')).to_be_visible()
+            a.locator('#field-trumps .effect').first.focus()
+            a.evaluate("window.heldEffect = document.querySelector('#field-trumps .effect')")
+            b.locator('#decline-draw').click()
+            expect(a.locator('#events li').first).to_contain_text('拒绝求和')
+            assert a.evaluate('document.activeElement === window.heldEffect'), 'An unchanged field card lost keyboard focus'
             report['gestures'].append('mouse: wide curved table drop plays once; returning to hand cancels')
             a.locator('.trump-card').first.click()
             expect(a.locator('#stay')).to_be_enabled()

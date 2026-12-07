@@ -237,18 +237,18 @@ kbd {
 .home {
   display:grid;
   grid-template-columns:minmax(0,1fr) 390px;
-  gap:72px;
-  padding:48px 0 46px;
+  gap:48px;
+  padding:24px 0;
   align-items:center
 }
 .hero {
   position:relative;
-  min-height:645px;
+  min-height:500px;
   padding:18px 0
 }
 
 .hero h1 {
-  font-size:clamp(68px,7vw,110px);
+  font-size:clamp(54px,6vw,92px);
   line-height:1.15;
   letter-spacing:-5px;
   margin:25px 0
@@ -263,7 +263,7 @@ kbd {
 .hero-cards {
   position:absolute;
   right:25px;
-  top:260px;
+  top:200px;
   width:210px;
   height:295px;
   perspective:1000px;
@@ -454,6 +454,7 @@ kbd {
   font-size:11px;
   margin-bottom:12px
 }
+.notice:empty { display:none }
 .panel {
   border:1px solid #60493470;
   background:linear-gradient(145deg,#251d16cc,#16120fea);
@@ -855,6 +856,9 @@ kbd {
 }
 .drag-ghost {
   position:fixed!important;
+  left:0;
+  top:0;
+  will-change:translate;
   pointer-events:none;
   z-index:100;
   opacity:.9;
@@ -907,51 +911,48 @@ kbd {
 }
 .lobby {
   display:grid;
-  grid-template-columns:1fr 300px;
-  padding:46px;
-  min-height:470px;
+  grid-template-columns:minmax(0,1fr) minmax(240px,340px);
+  padding:28px;
   align-items:center;
-  gap:40px
+  gap:32px
 }
 .lobby h2 {
-  font-size:38px;
-  margin:16px 0
+  font:600 24px/1.4 var(--sans)
 }
 .lobby-players {
-  display:flex;
-  gap:14px;
-  margin:28px 0
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin:20px 0
 }
 .lobby-seat {
   border:1px solid #80613f70;
-  padding:17px 22px;
-  min-width:170px;
+  padding:16px;
+  min-width:0;
   background:#271c1550
 }
+.lobby-seat[data-ready="true"] { border-color:var(--gold) }
+.lobby-actions { display:flex; flex-wrap:wrap; gap:10px }
+.lobby-actions button { min-width:128px; min-height:44px }
 .lobby-seat strong,.lobby-seat span {
-  display:block
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
 }
 .lobby-seat span {
-  font-size:10px;
+  font-size:12px;
   color:var(--gold);
   margin-top:8px
 }
 .lobby-rules {
-  text-align:center;
+  text-align:left;
   color:var(--muted);
-  font-size:11px
+  font-size:14px
 }
-.big-21 {
-  display:block;
-  font:170px/1.2 var(--serif);
-  color:#ba945b;
-  letter-spacing:-15px;
-  text-shadow:0 0 60px #a5742830
-}
-.lobby-rules>div {
-  padding-top:25px;
-  border-top:1px solid #81624855
-}
+.lobby-rules h3 { margin-bottom:12px; color:var(--cream); font-size:14px }
+#lobby-settings { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 20px; margin:0 }
+#lobby-settings dd { margin:0; text-align:right; color:var(--cream); overflow-wrap:anywhere }
 footer {
   display:flex;
   justify-content:space-between;
@@ -1146,7 +1147,7 @@ dialog>p {
     width:130px;
     height:195px;
     right:15px;
-    top:325px
+    top:220px
   }
   .hero-card {
     padding:20px 10px
@@ -1286,25 +1287,14 @@ dialog>p {
   }
   .lobby {
     grid-template-columns:1fr;
-    padding:28px;
-    gap:25px
+    padding:20px;
+    gap:24px
   }
   .lobby h2 {
-    font-size:30px
+    font-size:22px
   }
   .lobby-rules {
-    display:flex;
-    align-items:center;
-    gap:25px;
     text-align:left
-  }
-  .big-21 {
-    font-size:90px;
-    letter-spacing:-7px
-  }
-  .lobby-rules>div {
-    padding:0;
-    border:0
   }
   .lobby-seat {
     min-width:0;

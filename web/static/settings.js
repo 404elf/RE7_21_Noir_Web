@@ -10,13 +10,17 @@ function node(tag, text, className) {
   return value;
 }
 
-export function settingsSummary(value) {
+export function settingsRows(value) {
   const game = value.config.game_settings, timer = value.timer;
   const duration = (v, unit) => v === null ? '不限时' : `${v}${unit}`;
   const clock = !timer.enabled ? '不限时' : timer.mode === 'turn' ? `每次行动 ${duration(timer.turn_seconds, '秒')}`
     : timer.mode === 'round' ? `每人每局 ${duration(timer.round_seconds, '秒')}`
       : `整场 ${duration(timer.initial_minutes, '分钟')}，每次加 ${timer.increment_seconds} 秒`;
-  return `目标 ${game.target_score} · 生命 ${game.max_hp} · 数字牌 ${game.deck_range_start}–${game.deck_range_end} · ${clock}`;
+  return [['目标', game.target_score], ['生命', game.max_hp], ['数字牌', `${game.deck_range_start}–${game.deck_range_end}`], ['计时', clock]];
+}
+
+export function settingsSummary(value) {
+  return settingsRows(value).map(([label, text]) => label === '计时' ? text : `${label} ${text}`).join(' · ');
 }
 
 export class SettingsEditor {
@@ -78,7 +82,7 @@ export class SettingsEditor {
       const link = node('a'); link.href = url; link.download = `${kind}.json`;
       document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      this.status(`已导出 ${kind}.json，可用于原版或分享给朋友。`);
+      this.status(`已导出 ${kind}.json`);
     });
   }
 
@@ -96,11 +100,9 @@ export class SettingsEditor {
     this.readonly = readonly; this.save = save;
     this.dialog.classList.toggle('settings-readonly', readonly);
     for (const id of ['settings-roll','settings-roll-weights','settings-unlock']) $(id).hidden = readonly;
-    $('settings-title').textContent = readonly ? '本房间的完整规则' : room ? '修改房间规则' : '规矩，由你来定。';
-    $('settings-intro').textContent = readonly ? '双方使用同一套规则。开局后锁定，再战也会沿用。'
-      : room ? '保存后，双方准备状态会取消。请一起确认新规则后再开局。'
-        : '从熟悉的预设开始，或写下自己的玩法。只影响你创建的房间。';
-    $('settings-apply').textContent = room ? '保存房间规则' : '用于新房间';
+    $('settings-title').textContent = readonly ? '房间规则' : room ? '修改房间规则' : '游戏配置';
+    $('settings-intro').textContent = room && !readonly ? '修改后需重新准备' : '';
+    $('settings-apply').textContent = room ? '保存规则' : '应用设置';
     $('settings-apply').hidden = readonly;
     $('settings-import').hidden = $('settings-preset-label').hidden = readonly;
     this.customClock = false; this.timerView = 'presets'; this.gamePage = 0;
@@ -146,7 +148,7 @@ export class SettingsEditor {
       for (const key of Object.keys(value.config.trump_weights)) if (!this.locks.has(`weights:${key}`)) value.config.trump_weights[key] = choose([0,2,4,6,8,10]);
       this.value = await this.validate(value); this.render();
       $('settings-preset').value = 'custom';
-      this.status(`已生成随机${weightsOnly ? '权重' : '玩法'}草稿，保留 ${this.locks.size} 个锁定项；保存后生效。`);
+      this.status(`已生成随机${weightsOnly ? '权重' : '玩法'}，保留 ${this.locks.size} 个锁定项`);
     });
   }
 
@@ -163,7 +165,7 @@ export class SettingsEditor {
       const url = URL.createObjectURL(new Blob([guide], {type:'text/markdown;charset=utf-8'}));
       const link = node('a'); link.href = url; link.download = 'NOIR-AI配置参考.md'; document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      this.status('AI 参考文件已生成并请求下载。把它和玩法需求交给聊天 AI，返回的 JSON 可直接导入。');
+      this.status('参考文件已下载。将文件和需求交给 AI，生成的 JSON 可在此导入。');
     });
   }
 
@@ -197,7 +199,7 @@ export class SettingsEditor {
     $('timer-custom').hidden = this.timerView !== 'custom';
     $('timer-preset-view').hidden = this.timerView === 'custom';
     $('timer-preset-summary').textContent = choice === 'off' ? '当前：不限时' : choice === 'custom' ? '自定义计时与亮牌等待'
-      : `当前：${choice} · 整场 ${timer.initial_minutes} 分钟，抽牌或停牌后加 ${timer.increment_seconds} 秒。首局准备${timer.preparation_seconds === null ? '不限时' : ` ${timer.preparation_seconds} 秒`}，结算暂停。`;
+      : `${timer.initial_minutes} 分钟 + 每次 ${timer.increment_seconds} 秒 · 首局准备${timer.preparation_seconds === null ? '不限时' : ` ${timer.preparation_seconds} 秒`}`;
   }
 
   refreshRoom(value) {

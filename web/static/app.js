@@ -1,6 +1,6 @@
 import { receive } from './transport.js';
 import { deal, feedback, submitted, clockFeedback, toggleSound, clearFeedback } from './presentation.js';
-import { SettingsEditor, settingsSummary } from './settings.js';
+import { SettingsEditor, settingsSummary, settingsRows } from './settings.js';
 import { gestureAction } from './gestures.js';
 import { initScreenControls } from './screen.js';
 const appRoot = new URL('./', import.meta.url);
@@ -36,6 +36,10 @@ function element(tag, text, className) {
   if (className) node.className = className;
   return node;
 }
+function setText(node, value) {
+  const text = String(value);
+  if (node.textContent !== text) node.textContent = text;
+}
 function toast(message) {
   $('toast').textContent = message;
   $('toast').hidden = false;
@@ -43,8 +47,8 @@ function toast(message) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000);
 }
 function connection(text) {
-  $('connection').textContent = text === '已连接 · 私人牌桌' && networkRTT !== null ? `已连接 · ${networkRTT}ms` : text;
-  $('connection').title = networkRTT === null ? '' : `网络往返约 ${networkRTT} 毫秒；计时补偿以服务器测量和额度为准`;
+  setText($('connection'), text === '已连接' && networkRTT !== null ? `已连接 · ${networkRTT}ms` : text);
+  $('connection').title = networkRTT === null ? '' : `网络往返 ${networkRTT} 毫秒`;
 }
 function cardInfo(name) { return catalog[name] || { title: name, description: '', category: 'control', english: name }; }
 function myPlayer() { return state?.players.find((p) => p.id === state.pid); }
@@ -111,7 +115,7 @@ function connect() {
       if (next.phase === 'ACTION' && next.turn === next.pid &&
           (acknowledged || data.type === 'state' || previous?.turn !== next.turn || previous?.phase !== next.phase ||
            previous?.round !== next.round || previous?.match_id !== next.match_id)) decisionStarted = performance.now();
-      connection('已连接 · 私人牌桌');
+      connection('已连接');
       render(data.type === 'patch');
       if (data.type === 'patch') feedback(previous, state);
     } else if (data.type === 'pong') {
@@ -120,7 +124,7 @@ function connect() {
       networkRTT = Math.max(0, Math.round(data.rtt_ms));
       if (state) {
         state.timing = { ...state.timing, lag_allowance_ms: data.lag_allowance_ms };
-        if (online) connection('已连接 · 私人牌桌');
+        if (online) connection('已连接');
       }
     } else if (data.type === 'error') {
       pending = null; toast(data.message); updateControls();
@@ -143,7 +147,7 @@ function connect() {
     online = false; pending = null; updateControls();
     if (!closing && seat) {
       connection('重连中');
-      $('notice').textContent = '连接中断，正在重连。对局会暂停，60 秒内恢复可继续。';
+      $('notice').textContent = '连接中断，正在重连…';
       reconnectTimer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 5000));
     }
   };
@@ -189,9 +193,7 @@ function render(animate = false) {
   $('home').hidden = true; $('room').hidden = false;
   $('lobby').hidden = state.phase !== 'LOBBY'; $('game').hidden = state.phase === 'LOBBY';
   document.body.classList.toggle('playing', state.phase !== 'LOBBY');
-  if (state.paused) $('notice').textContent = `对手连接中断，牌局与计时已暂停。剩余重连时间 ${state.reconnect_seconds} 秒。`;
-  else if (state.phase === 'LOBBY') $('notice').textContent = state.ai ? 'AI 已入座，确认规则并准备即可开始。' : '把房间码或邀请链接发给朋友，双方准备后开局。';
-  else $('notice').textContent = '';
+  if (!state.paused) setText($('notice'), '');
   $('copy-invite').hidden = !!state.ai;
   $('room-label').textContent = state.ai ? `人机 · ${settingsEditor.options.ai.difficulties[state.ai.difficulty][0]}` : state.room;
   if (rendered !== state.revision) {
@@ -203,15 +205,16 @@ function render(animate = false) {
 }
 
 function renderLobby() {
-  document.querySelector('#lobby h2').textContent = state.ai ? 'AI 已就位，轮到你了。' : '等你，也等一位对手。';
+  const opponent = state.players.find((p) => p.id !== state.pid);
+  document.querySelector('#lobby h2').textContent = !opponent?.connected ? '等待玩家加入' : myPlayer().ready ? '等待对手准备' : '准备开始';
   $('lobby-players').replaceChildren(...state.players.map((p) => {
     const node = element('div', null, 'lobby-seat');
-    node.append(element('strong', p.name), element('span', p.ready ? '已准备' : p.connected ? '已入座 · 等待准备' : '等待连接'));
+    node.dataset.ready = String(p.ready);
+    node.append(element('strong', p.name), element('span', p.ready ? '已准备' : p.connected ? '已入座 · 未准备' : '未加入'));
     return node;
   }));
-  $('lobby-settings').textContent = settingsSummary({ config: state.rules, timer: state.timer });
-  $('lobby-target').textContent = state.rules.game_settings.target_score;
-  $('ready').textContent = myPlayer().ready ? '已确认 · 等待对手' : '确认规则并准备';
+  $('lobby-settings').replaceChildren(...settingsRows({ config: state.rules, timer: state.timer }).flatMap(([label, value]) => [element('dt', label), element('dd', String(value))]));
+  $('ready').textContent = myPlayer().ready ? '已准备' : '准备';
   $('edit-room-settings').hidden = state.pid !== 1;
 }
 
@@ -219,17 +222,21 @@ function renderPlayer(p, mine, animate) {
   const root = $(mine ? 'my-player' : 'opponent');
   root.dataset.active = String(state.phase === 'ACTION' && state.turn === p.id && !state.paused);
   root.dataset.stopped = String(Boolean(p.stopped));
-  const heading = element('div', null, 'player-heading');
-  const label = element('div');
-  const name = element('span', mine ? '你' : state.ai ? 'AI 对手' : '对手', 'player-name'); name.title = p.name;
-  label.append(name);
-  const stats = element('div');
-  stats.append(element('span', `♥ ${p.hp} / ${state.max_hp}`, 'health'));
-  const vitality = element('progress', null, 'vitality'); vitality.max = state.max_hp; vitality.value = p.hp; vitality.setAttribute('aria-label', `${p.name} 生命 ${p.hp}`); stats.append(vitality);
-  heading.append(label, stats, element('small', `王牌 ${p.trump_count}`, 'trump-inventory'));
   let cards = root.querySelector('.number-cards');
-  if (!cards) { cards = element('div', null, 'number-cards'); root.replaceChildren(heading, cards); }
-  else root.querySelector('.player-heading').replaceWith(heading);
+  if (!cards) {
+    const heading = element('div', null, 'player-heading');
+    const label = element('div'); label.append(element('span', '', 'player-name'));
+    const stats = element('div'); stats.append(element('span', '', 'health'), element('progress', null, 'vitality'));
+    heading.append(label, stats, element('small', '', 'trump-inventory'));
+    cards = element('div', null, 'number-cards'); root.replaceChildren(heading, cards);
+    const total = element('div', null, 'total'); total.append(element('strong'), element('small')); root.append(total);
+  }
+  const name = root.querySelector('.player-name');
+  setText(name, mine ? (root.classList.contains('turn-focus') ? '轮到你' : '你') : state.ai ? 'AI 对手' : '对手'); name.title = p.name;
+  setText(root.querySelector('.health'), `♥ ${p.hp} / ${state.max_hp}`);
+  const vitality = root.querySelector('.vitality'); vitality.max = state.max_hp; vitality.value = p.hp;
+  vitality.setAttribute('aria-label', `${p.name} 生命 ${p.hp}`);
+  setText(root.querySelector('.trump-inventory'), `王牌 ${p.trump_count}`);
   const oldCards = new Map([...cards.querySelectorAll('.number-card')].map((c) => [c.dataset.key, c]));
   cards.style.setProperty('--hand-count', p.hand.length);
   const columns = Math.max(1, Math.min(4, p.hand.length));
@@ -251,15 +258,16 @@ function renderPlayer(p, mine, animate) {
       const back = element('div', null, 'card-face card-back'); back.append(element('strong', '◆'), element('small', 'NOIR / 21'));
       inner.append(front, back); card.append(inner); added.push(card);
     }
-    card.querySelectorAll('.card-rank, .card-number').forEach((n) => { n.textContent = number === null ? '' : String(number); });
+    card.querySelectorAll('.card-rank, .card-number').forEach((n) => setText(n, number === null ? '' : number));
     const tag = card.querySelector('.card-private');
     if (index === 0 && mine && !tag) card.querySelector('.card-front').append(element('small', '底牌', 'card-private'));
-    cards.append(card);
+    if (cards.children[index] !== card) cards.insertBefore(card, cards.children[index] || null);
   });
-  const total = element('div', null, `total ${p.total > state.target ? 'bust' : p.total === state.target ? 'exact' : ''}`);
-  total.append(element('strong', p.total === null ? '? + ' + p.hand.slice(1).reduce((a, b) => a + b, 0) : String(p.total)), element('small', p.total === null ? '明牌点数' : p.total > state.target ? '已爆牌' : p.total === state.target ? '正好达标' : '当前点数'));
-  oldCards.forEach((card) => card.remove()); cards.querySelector('.total')?.remove();
-  root.querySelector(':scope > .total')?.remove(); root.append(total);
+  const total = root.querySelector(':scope > .total');
+  total.className = `total ${p.total > state.target ? 'bust' : p.total === state.target ? 'exact' : ''}`;
+  setText(total.querySelector('strong'), p.total === null ? '? + ' + p.hand.slice(1).reduce((a, b) => a + b, 0) : p.total);
+  setText(total.querySelector('small'), p.total === null ? '明牌点数' : p.total > state.target ? '已爆牌' : p.total === state.target ? '正好达标' : '当前点数');
+  oldCards.forEach((card) => card.remove());
   if (animate) added.forEach((card) => deal(card));
 }
 
@@ -309,7 +317,7 @@ function renderGame(animate = false) {
   updateTrumpDetail();
   renderResult();
   const latest = [...state.events].reverse().find((e) => e.round === state.round && ['hit', 'stay', 'trump', 'discard', 'timeout'].includes(e.event));
-  $('latest-action').textContent = latest ? `最近：${eventText(latest)}` : '第一张牌仅你可见';
+  setText($('latest-action'), latest ? eventText(latest) : '');
   $('events').replaceChildren(...state.events.slice(-16).reverse().map((event) => {
     const node = element('li'); node.append(element('small', `R${event.round}`), document.createTextNode(eventText(event))); return node;
   }));
@@ -324,15 +332,22 @@ function renderFieldTrumps() {
   const perPage = Math.max(1, Math.floor((container.clientWidth + 6) / (cardWidth + 6)));
   const pages = Math.max(1, Math.ceil(state.active_trumps.length / perPage));
   fieldPage = Math.max(0, Math.min(fieldPage, pages - 1));
-  container.replaceChildren(...state.active_trumps.slice(fieldPage * perPage, (fieldPage + 1) * perPage).map((t) => {
+  const existing = [...container.children];
+  const buttons = state.active_trumps.slice(fieldPage * perPage, (fieldPage + 1) * perPage).map((t, index) => {
     const info = cardInfo(t.name), mine = t.owner === state.pid;
-    const node = element('button', null, `effect ${info.category} ${mine ? 'owned' : 'opposing'}`);
-    node.append(element('small', mine ? '你的' : '对手'), element('strong', info.title + (t.counter === undefined ? '' : ` ${t.counter}/${t.val}`)));
+    let node = existing[index];
+    if (!node?.matches('button') || node.dataset.name !== t.name || node.dataset.owner !== String(t.owner)) {
+      node = element('button', null, `effect ${info.category} ${mine ? 'owned' : 'opposing'}`);
+      node.dataset.owner = t.owner;
+      node.append(element('small', mine ? '你的' : '对手'), element('strong'));
+      node.onclick = () => { selectTrump(null); inspectedEffect = t.name; detailAnchor = node; updateTrumpDetail(); };
+    }
+    setText(node.querySelector('strong'), info.title + (t.counter === undefined ? '' : ` ${t.counter}/${t.val}`));
     node.title = info.description; node.dataset.name = t.name;
-    node.onclick = () => { selectTrump(null); inspectedEffect = t.name; detailAnchor = node; updateTrumpDetail(); };
     return node;
-  }));
-  if (!state.active_trumps.length) container.append(element('span', '暂无场牌', 'empty-effects'));
+  });
+  if (!buttons.length) buttons.push(existing[0]?.classList.contains('empty-effects') ? existing[0] : element('span', '暂无场牌', 'empty-effects'));
+  if (existing.length !== buttons.length || buttons.some((button, i) => button !== existing[i])) container.replaceChildren(...buttons);
   $('field-pages').hidden = pages === 1;
   $('field-page').textContent = `${fieldPage + 1}/${pages}`;
   $('field-prev').disabled = fieldPage === 0; $('field-next').disabled = fieldPage === pages - 1;
@@ -345,15 +360,21 @@ function renderMatchStatus() {
   $('clock-mode').textContent = !timer.enabled ? '不限时' : timer.mode === 'fischer'
     ? `${timer.initial_minutes ?? '∞'}+${timer.increment_seconds} · 整场`
     : timer.mode === 'round' ? '每人每局' : '每次行动';
-  $('match-clocks').replaceChildren(...players.map((p) => {
+  if (!$(`clock-${players[0].id}`)) $('match-clocks').replaceChildren(...players.map((p) => {
     const row = element('div', null, 'player-clock'); row.id = `clock-row-${p.id}`;
     const value = element('strong', '', 'clock'); value.id = `clock-${p.id}`;
     const status = element('small'); status.id = `clock-status-${p.id}`;
     row.append(element('span', p.id === state.pid ? '你' : state.ai ? 'AI 对手' : '对手'), value, status); return row;
   }));
-  $('stake-label').replaceChildren(...players.map((p) => {
-    const row = element('div'); row.append(element('span', p.id === state.pid ? '你' : '对手'), element('strong', String(p.stake ?? '?'))); return row;
-  }));
+  players.forEach((p, index) => {
+    const clockRow = $(`clock-row-${p.id}`), clocks = $('match-clocks');
+    if (clocks.children[index] !== clockRow) clocks.insertBefore(clockRow, clocks.children[index] || null);
+    setText(clockRow.querySelector('span'), p.id === state.pid ? '你' : state.ai ? 'AI 对手' : '对手');
+    let row = $('stake-label').children[index];
+    if (!row) { row = element('div'); row.append(element('span'), element('strong')); $('stake-label').append(row); }
+    setText(row.querySelector('span'), p.id === state.pid ? '你' : '对手');
+    setText(row.querySelector('strong'), p.stake ?? '?');
+  });
 }
 
 function selectTrump(index) {
@@ -414,10 +435,9 @@ function renderResult() {
   if (!result) return;
   $('result-panel').dataset.outcome = result.winner === 0 ? 'draw' : result.winner === state.pid ? 'win' : 'loss';
   const over = state.phase === 'GAMEOVER';
-  $('result-title').textContent = result.winner === 0 ? (over ? '本场平局。' : '平局。再赌。') : result.winner === state.pid ? (over ? '本场胜利。' : '又撑过一手。') : (over ? '本场落败。' : '又付出代价。');
+  $('result-title').textContent = result.winner === 0 ? (over ? '本场平局' : '本局平局') : result.winner === state.pid ? (over ? '本场胜利' : '本局获胜') : (over ? '本场落败' : '本局落败');
   const reasons = { surrender: '玩家投降', agreement: '双方同意平局', timeout: '整场计时耗尽', preparation_timeout: '首次准备超时', disconnect: '断线超过重连宽限期' };
-  if (over && state.ai?.difficulty === 'nightmare' && result.winner) $('result-title').textContent = result.winner === state.pid ? '极难挑战 · 你活下来了。' : '极难挑战 · 本场落败。';
-  $('result-text').textContent = (over && reasons[state.end_reason]) || (result.escape ? '逃脱成功。你离开了牌桌，本场平局。' : `${current ? '本局' : `上一局（第 ${result.round} 局）`}伤害 ${result.damage}。${over ? '还敢再赌一场？' : '别松手，还有下一局。'}`);
+  $('result-text').textContent = (over && reasons[state.end_reason]) || (result.escape ? '逃脱成功，本场平局' : `本局伤害 ${result.damage}`);
   $('rematch').hidden = !over;
   $('rematch').textContent = myPlayer().rematch ? '已请求 · 等待对手' : '再来一场';
 }
@@ -435,8 +455,8 @@ function updateClocks() {
     if (confirming) elapsed = Math.max(0, elapsed - Math.min((performance.now()-pending.started)/1000, (state.timing?.lag_allowance_ms || 0)/1000));
     const left = stored === null ? null : Math.max(0, stored - (active ? elapsed : 0));
     const seconds = left === null ? null : Math.ceil(left);
-    node.textContent = !state.timer.enabled ? '∞' : seconds === null ? '∞' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-    $(`clock-status-${p.id}`).textContent = !state.timer.enabled ? '' : state.paused ? '暂停' : confirming ? '确认中' : prep ? '准备' : active ? '计时中' : '等待';
+    setText(node, !state.timer.enabled ? '∞' : seconds === null ? '∞' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
+    setText($(`clock-status-${p.id}`), !state.timer.enabled ? '' : state.paused ? '暂停' : confirming ? '确认中' : prep ? '准备' : active ? '计时中' : '等待');
     $(`clock-row-${p.id}`).classList.toggle('active', Boolean(state.timer.enabled && active && !state.paused));
     node.classList.toggle('urgent', left !== null && left <= 10 && active);
     if (p.id === state.pid) clockFeedback(`${state.match_id}:${state.round}:${state.turn}:${prep}`, seconds,
@@ -444,7 +464,7 @@ function updateClocks() {
   }
   if (state.paused) {
     const left = Math.max(0, Math.ceil((state.reconnect_seconds || 0) - (performance.now() - state.receivedAt) / 1000));
-    $('notice').textContent = `对手连接中断，牌局与计时已暂停。剩余重连时间 ${left} 秒。`;
+    setText($('notice'), `对手断线，已暂停 · 等待重连 ${left} 秒`);
   }
 }
 
@@ -480,7 +500,7 @@ function updateControls() {
   $('my-player').classList.toggle('turn-focus', Boolean(myMove));
   $('my-player').dataset.active = String(Boolean(myMove));
   const myName = $('my-player').querySelector('.player-name');
-  if (myName) myName.textContent = myMove ? '轮到你' : '你';
+  if (myName) setText(myName, myMove ? '轮到你' : '你');
   document.querySelector('.table').classList.toggle('my-turn', Boolean(turn));
   $('board-turn').textContent = state?.phase === 'ACTION' ? (!online ? '连接中断' : syncing ? '同步中' : state.paused ? '牌局暂停' : slowResponse ? '确认操作中' : state.turn === state.pid ? '你的行动' : '对手的行动') : '';
 }
@@ -513,7 +533,7 @@ $('edit-room-settings').onclick = () => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || '无法修改规则。');
-    toast('规则已更新，双方请重新确认并准备。');
+    toast('规则已更新，请重新准备');
   } });
 };
 $('join-form').onsubmit = (event) => { event.preventDefault(); const code = $('room-code').value.trim().toUpperCase(); if (!/^[A-Z2-9]{8}$/.test(code)) { $('home-error').textContent = '请输入完整的 8 位房间码。'; return; } enter(`api/rooms/${encodeURIComponent(code)}/join`); };
@@ -522,14 +542,14 @@ for (const [id, action] of Object.entries({ hit: 'HIT', stay: 'STAY', rematch: '
 document.addEventListener('pointerdown', (event) => {
   if (!event.target.closest('.trump-card, .trump-detail, .effect')) selectTrump(null);
 });
-$('surrender').onclick = async () => { if (await confirmMove('认输，就到这里。', '投降将结束本场对局，对手获胜。', '确认投降')) send('action', 'SURRENDER'); };
+$('surrender').onclick = async () => { if (await confirmMove('确认投降？', '投降后对手获胜。', '投降')) send('action', 'SURRENDER'); };
 $('copy-invite').onclick = async () => {
   const link = inviteURL(state?.room || seat?.room).href;
   try { await navigator.clipboard.writeText(link); toast('邀请链接已复制'); }
   catch { prompt('复制下方邀请链接：', link); }
 };
 $('leave-room').onclick = async () => {
-  if (state?.phase === 'ACTION' && !await confirmMove('离开牌桌？', '离席后无法回到这个座位，未结束的对局将按断线规则判负。', '确认离席')) return;
+  if (state?.phase === 'ACTION' && !await confirmMove('离开房间？', '离开后无法重回本局。', '离开')) return;
   closing = true; clearTimeout(reconnectTimer); clearInterval(heartbeat); socket?.close();
   saveSeat(null); state = null; rendered = -1; pending = null; online = false; selected = null;
   $('home').hidden = false; $('room').hidden = true; history.replaceState(null, '', appRoot); connection('双人在线牌局');
@@ -574,6 +594,7 @@ $('trump-hand').addEventListener('pointerdown', (event) => {
 function endDrag() {
   if (drag && $('trump-hand').hasPointerCapture(drag.pointer)) $('trump-hand').releasePointerCapture(drag.pointer);
   drag?.ghost?.remove(); drag = null; document.body.classList.remove('dragging');
+  $('play-drop').classList.remove('drop-hover');
   $('gesture-hint').textContent = '拖入牌桌出牌 · 右拖弃牌';
 }
 function dragAction(event) {
@@ -595,7 +616,7 @@ document.addEventListener('pointermove', (event) => {
     document.body.append(drag.ghost); document.body.classList.add('dragging');
     suppressClick = true;
   }
-  drag.ghost.style.left = `${event.clientX - 55}px`; drag.ghost.style.top = `${event.clientY - 65}px`;
+  drag.ghost.style.translate = `${event.clientX - 55}px ${event.clientY - 65}px`;
   const action = dragAction(event);
   $('play-drop').classList.toggle('drop-hover', action === 'TRUMP' && canUseTrump(action));
   $('gesture-hint').textContent = action === 'TRUMP' ? '松手出牌 ↑' : action === 'DISCARD' ? '松手弃牌 →' : '松手收回 · 拖入牌桌出牌';
@@ -636,7 +657,7 @@ document.addEventListener('keydown', (event) => {
 async function init() {
   const code = new URLSearchParams(location.search).get('room');
   if (code && /^[A-Z2-9]{8}$/i.test(code)) $('room-code').value = code.toUpperCase();
-  $('nickname').value = storageRead(nameKey) || '幸存者';
+  $('nickname').value = storageRead(nameKey) || '玩家';
   try { const response = await fetch(new URL('api/catalog', appRoot)); if (!response.ok) throw new Error(); catalog = await response.json(); }
   catch { toast('图鉴加载失败，请检查网络后刷新。'); }
   try {
@@ -654,7 +675,7 @@ async function init() {
     }
     const refreshAI = () => {
       $('ai-style').disabled = $('ai-difficulty').value === 'nightmare';
-      $('ai-style-note').textContent = $('ai-style').disabled ? '极难模式不区分打法，与原版一致。' : '';
+      $('ai-style-note').textContent = $('ai-style').disabled ? '极难模式使用固定打法' : '';
       for (const kind of ['difficulty', 'style']) {
         const select = $(`ai-${kind}`);
         for (const button of $(`ai-${kind}-choices`).children) {

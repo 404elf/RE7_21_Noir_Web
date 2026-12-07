@@ -17,7 +17,7 @@ body.playing #match-menu button { flex:1; padding:8px 12px; min-height:44px; fon
 @media (min-width:901px) and (min-height:650px) {
   body:not(.playing) .masthead { height:72px }
   .home { padding:24px 0 }
-  .hero { min-height:600px }
+  .hero { min-height:500px }
   .entry-panel { padding:18px 28px }
   .entry-panel>.eyebrow { margin:0 }
   .entry-panel h2 { font-size:30px; line-height:1.25; margin:12px 0 8px }
@@ -36,7 +36,7 @@ body.playing #match-menu button { flex:1; padding:8px 12px; min-height:44px; fon
 @media (min-width:901px) and (min-height:650px) and (max-height:800px) {
   body:not(.playing) .masthead { height:60px }
   .home { padding:12px 0 }
-  .hero { min-height:560px }
+  .hero { min-height:500px }
 
   .entry-panel { padding:14px 24px }
   .entry-panel h2 { font-size:28px; margin:8px 0 }
@@ -217,6 +217,9 @@ body.playing .trump-detail p { overflow:visible; max-height:none; flex:none }
 #settings-dialog .dialog-heading h2 { font-size:26px; line-height:1.3; margin:4px 0 6px }
 #settings-dialog .dialog-heading .eyebrow { font-size:8px; margin:0 }
 #settings-intro { line-height:1.5; margin:8px 0 10px }
+#settings-intro:empty { display:none }
+.settings-footer { justify-content:flex-end }
+#settings-dialog.settings-readonly .settings-footer { display:none }
 .settings-draft-tools { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex:none }
 .settings-draft-tools #settings-preset-label { display:flex; align-items:center; gap:8px; flex:1; margin:0; min-width:0 }
 #settings-preset { min-width:0; padding:8px 10px; margin:0; flex:1 }
@@ -286,4 +289,19 @@ body.playing .trump-detail p { overflow:visible; max-height:none; flex:none }
   #timer-preset-view { display:flex; flex-direction:column }
   .timer-presets { flex:1; grid-template-rows:repeat(4,minmax(60px,1fr)) }
   .timer-presets strong { font-size:30px }
+}
+
+/* The small-screen home page puts the game controls before decoration. */
+@media (max-width:760px) {
+  .home { padding:16px 0; gap:18px }
+  .hero { min-height:0; padding:0 }
+  .hero h1 { font:600 30px/1.2 var(--sans); letter-spacing:0; margin:0 }
+  .hero h1 br { display:none }
+  .hero-copy { font-size:13px; line-height:1.5; max-width:none; margin:8px 0 0 }
+  .hero-cards { display:none }
+  .entry-panel { padding:20px }
+  .entry-panel h2 { font:600 22px/1.3 var(--sans); margin:0 0 14px }
+  .entry-panel>label { margin-top:0 }
+  .entry-panel .divider { margin:18px 0 8px }
+  .lobby-actions button { flex:1; min-width:0 }
 }

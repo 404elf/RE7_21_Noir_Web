@@ -11,7 +11,7 @@ try { sound = localStorage.getItem(soundKey) === 'on'; } catch { /* Preferences 
 function soundButton() {
   $('sound-toggle').textContent = sound ? '音效：开' : '音效：关';
   $('sound-toggle').setAttribute('aria-pressed', String(sound));
-  $('sound-toggle').title = '轻声纸牌与回合提示 · 切到后台自动静音';
+  $('sound-toggle').title = '开关游戏音效';
 }
 soundButton();
 

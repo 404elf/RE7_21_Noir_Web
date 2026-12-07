@@ -57,8 +57,11 @@ The first review found too much club-like sepia, decorative English labels,
 a fake `01 / 21` index, repeated survival slogans and continuous card floating.
 These competed with play. Replace them with grey-brown materials, a single
 unaccented headline, Chinese functional labels and one brief card arrival.
-Keep atmosphere in the headline, cards and results; keep errors and actions
-literal. The game is still, until a person acts.
+Use plain headings, state labels and results. Remove slogans, decorative English
+captions and implementation disclaimers from player screens. Keep instructions
+that explain an action, timer or connection state. Express character through the
+cards and materials. Waiting rooms fit their contents; mobile home controls are
+visible before decorative card art.
 
 Preserve short deal/discard/health/result feedback, visible card values from the
 first frame, stable card DOM and keyboard focus. Reduced motion remains

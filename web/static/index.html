@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#100d0c">
-  <meta name="description" content="RE7 / 21 — NOIR。两人、一副牌，用生命下注的在线王牌对决。">
+  <meta name="description" content="RE7 / 21 — NOIR。支持好友联机、人机对战和自定义规则的 21 点纸牌游戏。">
   <title>21 · NOIR — 双人牌局</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -21,41 +21,39 @@
   <canvas id="particles" aria-hidden="true"></canvas>
   <div class="app-shell">
     <header class="masthead">
-      <a class="wordmark" href="./" aria-label="NOIR 首页"><b>21</b><span>/</span>NOIR<i>NO WAY OUT</i></a>
+      <a class="wordmark" href="./" aria-label="NOIR 首页"><b>21</b><span>/</span>NOIR</a>
       <nav><span id="connection" class="connection">双人在线牌局</span><button id="sound-toggle" class="text-button" aria-pressed="false">音效：关</button><button id="rules-open" class="text-button">王牌图鉴 <span>↗</span></button><button id="fullscreen-toggle" class="text-button" aria-pressed="false" aria-label="进入网页全屏">全屏</button></nav>
     </header>
 
     <main>
       <section id="home" class="home">
         <div class="hero">
-          <h1>坐下，<br>赌上性命。</h1>
-          <p class="hero-copy">看好底牌。盯住对面那只手。<br>地下室里，输掉的不只是筹码。</p>
-          <div class="hero-cards" aria-hidden="true"><div class="hero-card back"><span>◆</span><strong>NOIR</strong><small>NO WAY OUT</small></div><div class="hero-card front"><small>21 / THE LAST HAND</small><span class="hero-suit">♠</span><strong>21</strong><span>YOUR LIFE IS THE STAKE</span></div><div class="hero-card third"><small>XI</small><strong>11</strong><span>♠</span></div></div>
+          <h1>21 点<br>王牌对战</h1>
+          <p class="hero-copy">接近目标点数，用王牌改变牌局。<br>支持好友联机、人机对战和自定义规则。</p>
+          <div class="hero-cards" aria-hidden="true"><div class="hero-card back"><span>◆</span><strong>NOIR</strong></div><div class="hero-card front"><small>RE7 / 21</small><span class="hero-suit">♠</span><strong>21</strong><span>NOIR</span></div><div class="hero-card third"><small>XI</small><strong>11</strong><span>♠</span></div></div>
         </div>
         <div class="entry-panel">
-          <h2>椅子空着。<br>就等你了。</h2>
-          <p class="muted">创建房间，用房间码或链接叫对手入座。</p>
-          <label for="nickname">你的称呼</label>
-          <input id="nickname" autocomplete="nickname" maxlength="20" placeholder="例如：幸存者" value="幸存者">
+          <h2>开始游戏</h2>
+          <label for="nickname">昵称</label>
+          <input id="nickname" autocomplete="nickname" maxlength="20" placeholder="输入昵称" value="玩家">
           <div class="entry-settings"><div><span class="eyebrow">房间规则</span><p id="new-settings-summary">正在载入玩法…</p></div><div class="entry-settings-buttons"><button id="customize-room" class="secondary" disabled>游戏配置</button><button id="timer-open" class="secondary" disabled>计时设置</button></div></div>
           <button id="create-room" class="primary wide" disabled>创建房间</button>
           <button id="solo-open" class="secondary wide" disabled>人机对战</button>
-          <div class="divider"><span>或加入朋友的牌局</span></div>
+          <div class="divider"><span>加入房间</span></div>
           <form id="join-form">
             <label for="room-code">房间码</label>
             <div class="join-row"><input id="room-code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="8 位房间码" aria-label="房间码"><button id="join-room" type="submit" class="secondary">加入</button></div>
           </form>
           <p id="home-error" class="error" role="alert"></p>
-          <div class="entry-foot"><p>无需安装 · 等待房间保留 5 分钟</p></div>
         </div>
       </section>
 
       <section id="room" hidden>
-        <div class="room-heading"><div><p class="eyebrow">THE BASEMENT / PRIVATE TABLE</p><h1>牌桌 <span id="room-label"></span></h1></div><div class="room-links"><button id="retry-connection" class="secondary" hidden>重新连接</button><button id="table-menu-open" class="secondary" aria-haspopup="dialog">更多</button><button id="journal-open" class="secondary">战斗日志</button><button id="room-settings" class="secondary">房间规则</button><button id="copy-invite" class="secondary">邀请朋友 ↗</button><button id="leave-room" class="text-button">离席</button></div></div>
+        <div class="room-heading"><div><h1>牌桌 <span id="room-label"></span></h1></div><div class="room-links"><button id="retry-connection" class="secondary" hidden>重新连接</button><button id="table-menu-open" class="secondary" aria-haspopup="dialog">更多</button><button id="journal-open" class="secondary">对局记录</button><button id="room-settings" class="secondary">房间规则</button><button id="copy-invite" class="secondary">邀请朋友</button><button id="leave-room" class="text-button">离开</button></div></div>
         <div id="notice" class="notice" role="status" aria-live="polite"></div>
         <div id="lobby" class="lobby panel">
-          <div><p class="eyebrow">BEFORE THE FIRST HAND</p><h2>等一个对手。然后开局。</h2><p class="muted">先看清规矩，双方确认并准备后开始。修改规则后需重新准备，开局后锁定。</p><div id="lobby-players" class="lobby-players"></div><button id="ready" class="primary" disabled>确认规则并准备</button><button id="edit-room-settings" class="text-button" hidden>修改房间规则 ↗</button></div>
-          <div class="lobby-rules"><span class="big-21" id="lobby-target">21</span><div id="lobby-settings"></div></div>
+          <div><h2>等待玩家加入</h2><div id="lobby-players" class="lobby-players"></div><div class="lobby-actions"><button id="ready" class="primary" disabled>准备</button><button id="edit-room-settings" class="secondary" hidden>修改规则</button></div></div>
+          <div class="lobby-rules"><h3>房间规则</h3><dl id="lobby-settings"></dl></div>
         </div>
         <div id="game" class="game-layout" hidden>
           <div class="play-area">
@@ -73,7 +71,7 @@
             <section class="table-center"><div class="target-seal"><span>目标</span><strong id="target">21</strong></div><div class="target-note"><span id="deck-label"></span></div></section>
             <section class="match-status" aria-label="计时与赌注"><div class="match-clock"><div class="status-heading"><span>计时</span><span id="clock-mode"></span></div><div id="match-clocks" class="match-clocks"></div></div><div class="match-stakes"><span>本局赌注</span><div id="stake-label"></div></div></section>
             </div>
-            <section class="turn-actions"><p id="turn-hint" role="status" aria-live="polite"></p><div><button id="hit" class="primary">抽牌 <kbd>H</kbd></button><button id="stay" class="secondary">停牌 <kbd>S</kbd></button></div><small>双停结算 · 王牌不结束行动</small></section>
+            <section class="turn-actions"><p id="turn-hint" role="status" aria-live="polite"></p><div><button id="hit" class="primary">抽牌 <kbd>H</kbd></button><button id="stay" class="secondary">停牌 <kbd>S</kbd></button></div></section>
             <section id="result-panel" class="result-panel" hidden><h2 id="result-title"></h2><p id="result-text"></p><button id="rematch" class="primary" hidden>再来一场</button></section>
             <section class="trump-detail" aria-label="王牌详情" hidden><div class="detail-heading"><strong id="selected-title"></strong></div><p id="selected-description"></p></section>
             <div id="match-menu" aria-label="对局操作"><button id="offer-draw" class="secondary">求和</button><button id="surrender" class="danger text-button">投降</button></div>
@@ -82,15 +80,15 @@
         </div>
       </section>
     </main>
-    <footer><span>RE7 / 21 — NOIR</span><span>下一张牌，可能就是最后一张。</span><span>FAN-MADE · v1.5.3 RULES</span></footer>
+    <footer><span>RE7 / 21 — NOIR</span></footer>
   </div>
   <dialog id="fullscreen-help" aria-labelledby="fullscreen-help-title"><div class="dialog-heading"><h2 id="fullscreen-help-title">让牌桌占满屏幕</h2><button id="fullscreen-help-close" class="secondary">关闭</button></div><p id="fullscreen-help-copy"></p><p>在 iPhone / iPad 上，可从 Safari 的分享菜单选择“添加到主屏幕”，再从新图标打开。其他浏览器可查看菜单中的“安装应用”或“添加到主屏幕”。</p><p class="muted">横竖屏都可以玩。旋转手机会自动调整牌桌。</p></dialog>
   <dialog id="table-menu-dialog" aria-labelledby="table-menu-title"><div class="dialog-heading"><h2 id="table-menu-title">对局操作</h2><button id="table-menu-close" class="secondary">关闭</button></div></dialog>
-  <dialog id="rules-dialog"><div class="dialog-heading"><div><p class="eyebrow">KNOW YOUR CARDS</p><h2>玩法与王牌图鉴</h2></div><button id="rules-close" class="secondary" aria-label="关闭图鉴">关闭 ×</button></div><p>双方共用一副不重复的数字牌（默认 1–11），各持一张暗牌和一张明牌。抽牌或停牌后轮到对手；使用和丢弃王牌不交接行动。双方停牌后比较与目标的距离，输家失去生命，生命耗尽则整场结束。</p><p>王牌可能改变目标、赌注、手牌或封锁操作。无效条件下使用仍可能消耗卡牌，与 Noir 原版一致。计时开启时，首次准备与行动分别计时；断线时暂停，60 秒内可刷新重连。图鉴以当前房间启用状态为准。</p><label for="catalog-search">查找王牌</label><input id="catalog-search" type="search" placeholder="名称或效果"><div id="catalog" class="catalog"></div></dialog>
+  <dialog id="rules-dialog"><div class="dialog-heading"><h2>玩法与王牌图鉴</h2><button id="rules-close" class="secondary" aria-label="关闭图鉴">关闭</button></div><p>双方共用一副数字牌（默认 1–11），开局各有一张底牌和一张明牌。抽牌或停牌后轮到对手，出牌和弃牌不交接行动。双方停牌后结算，输家失去生命，生命耗尽则整场结束。</p><p>点选王牌查看效果，拖入牌桌后松手使用，向右拖动弃牌，拖回原位取消。断线时暂停对局，可在 60 秒内重连。</p><label for="catalog-search">查找王牌</label><input id="catalog-search" type="search" placeholder="名称或效果"><div id="catalog" class="catalog"></div></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
-  <dialog id="solo-dialog" aria-labelledby="solo-title"><div class="dialog-heading"><h2 id="solo-title">人机对战</h2><button id="solo-close" class="secondary">关闭 ×</button></div><p class="muted">原版 AI 策略。对手只知道自己的牌和公开信息。</p><h3>01 / 难度</h3><select id="ai-difficulty" aria-label="难度" hidden></select><div id="ai-difficulty-choices" class="ai-choices" role="group" aria-label="难度"></div><h3>02 / 打法风格</h3><select id="ai-style" aria-label="风格" hidden></select><div id="ai-style-choices" class="ai-choices" role="group" aria-label="打法风格"></div><p id="ai-style-note" class="muted"></p><p id="solo-settings" class="muted"></p><button id="solo-start" class="primary wide">入座 · 人机对战</button></dialog>
+  <dialog id="solo-dialog" aria-labelledby="solo-title"><div class="dialog-heading"><h2 id="solo-title">人机对战</h2><button id="solo-close" class="secondary">关闭</button></div><h3>难度</h3><select id="ai-difficulty" aria-label="难度" hidden></select><div id="ai-difficulty-choices" class="ai-choices" role="group" aria-label="难度"></div><h3>打法</h3><select id="ai-style" aria-label="风格" hidden></select><div id="ai-style-choices" class="ai-choices" role="group" aria-label="打法风格"></div><p id="ai-style-note" class="muted"></p><p id="solo-settings" class="muted"></p><button id="solo-start" class="primary wide">开始对战</button></dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
-    <div class="dialog-heading"><div><p class="eyebrow">MAKE YOUR OWN RULES</p><h2 id="settings-title">规矩，由你来定。</h2></div><button id="settings-close" class="secondary" type="button">关闭 ×</button></div>
+    <div class="dialog-heading"><h2 id="settings-title">游戏配置</h2><button id="settings-close" class="secondary" type="button">关闭</button></div>
     <p id="settings-intro" class="muted"></p>
     <form id="settings-form">
       <div class="settings-draft-tools"><label id="settings-preset-label" for="settings-preset">预设<select id="settings-preset"></select></label><button type="button" id="settings-roll" class="secondary">随机生成</button><button type="button" id="settings-roll-weights" class="secondary">随机权重</button><button type="button" id="settings-unlock" class="text-button">全部解锁</button><button type="button" id="settings-ai" class="secondary" title="下载原版配置说明和当前模板，交给聊天 AI 生成 JSON 后导入">AI 配置文件 ↗</button></div>
@@ -101,10 +99,10 @@
         <section class="settings-section" data-settings-panel="timer" hidden><div id="timer-preset-view"><div id="timer-presets" class="timer-presets"></div><p id="timer-preset-summary" class="muted"></p></div><div id="timer-custom" hidden><div class="timer-custom-heading"><strong>自定义计时</strong><button id="timer-presets-back" type="button" class="text-button">‹ 返回预设</button></div><div class="timer-switches"><label class="setting-check"><input type="checkbox" id="timer-enabled"><span>启用行动计时</span></label><label for="timer-mode">计时方式<select id="timer-mode"><option value="turn">每次行动</option><option value="round">每人每局额度</option><option value="fischer">整场加秒制</option></select></label></div><p id="settings-clock-note" class="muted"></p><div id="settings-timer" class="settings-grid"></div></div></section>
       </div>
       <div class="settings-file-actions"><button id="settings-import" type="button" class="secondary">导入配置 JSON</button><button id="settings-export-config" type="button" class="text-button">导出规则 JSON</button><button id="settings-export-timer" type="button" class="text-button">导出计时 JSON</button><input id="settings-file" type="file" accept=".json,application/json" hidden></div>
-      <p id="settings-status" role="status" aria-live="polite"></p><div class="settings-footer"><p class="muted">配置仅用于当前房间，不会改写服务器默认文件。</p><button id="settings-apply" class="primary" type="submit">用于新房间</button></div>
+      <p id="settings-status" role="status" aria-live="polite"></p><div class="settings-footer"><button id="settings-apply" class="primary" type="submit">应用设置</button></div>
     </form>
   </dialog>
-  <dialog id="confirm-dialog"><p class="eyebrow">YOUR NEXT MOVE</p><h2 id="confirm-title"></h2><p id="confirm-copy"></p><div class="confirm-actions"><button id="confirm-cancel" class="secondary">留在牌桌</button><button id="confirm-ok" class="primary">确认</button></div></dialog>
-  <dialog id="journal-dialog" class="journal"><div class="dialog-heading"><h2>战斗日志</h2><button id="journal-close" class="secondary">关闭 ×</button></div><ol id="events"></ol></dialog>
+  <dialog id="confirm-dialog"><h2 id="confirm-title"></h2><p id="confirm-copy"></p><div class="confirm-actions"><button id="confirm-cancel" class="secondary">取消</button><button id="confirm-ok" class="primary">确认</button></div></dialog>
+  <dialog id="journal-dialog" class="journal"><div class="dialog-heading"><h2>对局记录</h2><button id="journal-close" class="secondary">关闭</button></div><ol id="events"></ol></dialog>
 </body>
 </html>
